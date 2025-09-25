@@ -8,7 +8,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { handleUserQuery } from '@/lib/actions';
 import { cn } from '@/lib/utils';
 import { Bot, Send, User, Loader2 } from 'lucide-react';
-import { toast } from '@/hooks/use-toast';
+import { useToast } from '@/hooks/use-toast';
 
 type Message = {
   id: number;
@@ -19,11 +19,12 @@ type Message = {
 export default function Chatbot() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
-  const [optimisticMessages, addOptimisticMessage] = useOptimistic<Message[], Message>(
+  const [optimisticMessages, addOptimisticMessage] = useOptimistic<Message[], { user: Message, assistant: Message }>(
     messages,
-    (state, newMessage) => [...state, newMessage]
+    (state, { user, assistant }) => [...state, user, assistant]
   );
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const { toast } = useToast();
 
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -40,26 +41,36 @@ export default function Chatbot() {
     if (!trimmedInput) return;
 
     const userMessage: Message = { id: Date.now(), role: 'user', text: trimmedInput };
-    setInput('');
-    addOptimisticMessage(userMessage);
-
     const assistantLoadingMessage: Message = { id: Date.now() + 1, role: 'assistant', text: '...' };
-    addOptimisticMessage(assistantLoadingMessage);
+
+    setInput('');
+    addOptimisticMessage({ user: userMessage, assistant: assistantLoadingMessage });
+    
+    setMessages(prev => [...prev, userMessage]);
 
     const result = await handleUserQuery(trimmedInput);
 
     if (result.success) {
       const assistantMessage: Message = { id: Date.now() + 1, role: 'assistant', text: result.message };
-      setMessages(prev => [...prev.filter(m => m.id !== assistantLoadingMessage.id), userMessage, assistantMessage]);
+      setMessages(prev => [...prev, assistantMessage]);
     } else {
       toast({
         variant: "destructive",
         title: "Error",
         description: result.message,
       });
-       setMessages(prev => [...prev.filter(m => m.id !== assistantLoadingMessage.id), userMessage]);
+       setMessages(prev => [...prev.filter(m => m.id !== userMessage.id)]);
     }
   };
+
+  const renderMessageContent = (text: string) => {
+    if (text === '...') {
+      return <Loader2 className="h-5 w-5 animate-spin" />;
+    }
+    // Using a regex to replace ```json ... ``` with a <pre><code> block
+    const html = text.replace(/```json\n([\s\S]*?)\n```/g, '<pre class="bg-muted p-2 rounded-md"><code>$1</code></pre>');
+    return <div dangerouslySetInnerHTML={{ __html: html }} />;
+  }
 
   return (
     <div className="flex h-full w-full max-w-2xl flex-col rounded-xl border bg-card shadow-2xl">
@@ -86,13 +97,13 @@ export default function Chatbot() {
               )}
               <div
                 className={cn(
-                  'max-w-xs md:max-w-md rounded-lg p-3 text-sm prose prose-sm prose-p:my-0 prose-pre:my-2 prose-pre:p-2 prose-pre:bg-muted prose-pre:rounded-md',
+                  'max-w-xs md:max-w-md rounded-lg p-3 text-sm prose prose-sm prose-p:my-0 prose-pre:my-0 prose-pre:p-0 prose-pre:bg-transparent',
                   message.role === 'user'
                     ? 'rounded-br-none bg-primary text-primary-foreground'
                     : 'rounded-bl-none bg-muted text-foreground'
                 )}
               >
-                {message.text === '...' ? <Loader2 className="h-5 w-5 animate-spin" /> : <div dangerouslySetInnerHTML={{ __html: message.text.replace(/```json\n([\s\S]*?)\n```/g, '<pre><code>$1</code></pre>') }} />}
+                {renderMessageContent(message.text)}
               </div>
               {message.role === 'user' && (
                 <Avatar className="w-8 h-8">
