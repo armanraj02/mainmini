@@ -1,0 +1,97 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { Bell, Menu, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import AuthButtons from '@/components/auth-buttons';
+import Logo from '@/components/logo';
+import { cn } from '@/lib/utils';
+
+const navLinks = [
+  { name: 'Chat', href: '#chat' },
+  { name: 'Dashboard', href: '#dashboard' },
+  { name: 'Map', href: '#map' },
+];
+
+export default function Header() {
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 10);
+    };
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    e.preventDefault();
+    document.querySelector(href)?.scrollIntoView({ behavior: 'smooth' });
+    setIsMenuOpen(false);
+  };
+
+  return (
+    <header
+      className={cn(
+        'sticky top-0 z-50 w-full transition-all duration-300',
+        isScrolled ? 'border-b border-border/40 bg-background/95 backdrop-blur-sm' : 'bg-background/0'
+      )}
+    >
+      <div className="container mx-auto flex h-20 items-center justify-between px-4 md:px-6">
+        <a href="#home" onClick={(e) => handleNavClick(e, '#home')} className="flex items-center gap-2">
+          <Logo />
+          <span className="text-xl font-bold text-foreground">FloatChat AI</span>
+        </a>
+        <nav className="hidden md:flex items-center gap-6">
+          {navLinks.map((link) => (
+            <a
+              key={link.name}
+              href={link.href}
+              onClick={(e) => handleNavClick(e, link.href)}
+              className="text-md font-medium text-muted-foreground transition-colors hover:text-primary"
+            >
+              {link.name}
+            </a>
+          ))}
+        </nav>
+        <div className="hidden md:flex items-center gap-4">
+          <Button variant="ghost" size="icon">
+            <Bell className="h-5 w-5" />
+            <span className="sr-only">Notifications</span>
+          </Button>
+          <AuthButtons />
+        </div>
+        <div className="md:hidden">
+          <Button variant="ghost" size="icon" onClick={() => setIsMenuOpen(!isMenuOpen)}>
+            {isMenuOpen ? <X /> : <Menu />}
+            <span className="sr-only">Toggle menu</span>
+          </Button>
+        </div>
+      </div>
+      {isMenuOpen && (
+        <div className="md:hidden bg-background/95 backdrop-blur-sm border-t">
+          <nav className="flex flex-col items-center gap-4 p-4">
+            {navLinks.map((link) => (
+              <a
+                key={link.name}
+                href={link.href}
+                onClick={(e) => handleNavClick(e, link.href)}
+                className="text-lg font-medium text-muted-foreground transition-colors hover:text-primary"
+              >
+                {link.name}
+              </a>
+            ))}
+            <div className="flex flex-col items-center gap-4 mt-4 w-full">
+              <Button variant="ghost" size="icon">
+                <Bell className="h-6 w-6" />
+                <span className="sr-only">Notifications</span>
+              </Button>
+              <AuthButtons />
+            </div>
+          </nav>
+        </div>
+      )}
+    </header>
+  );
+}
