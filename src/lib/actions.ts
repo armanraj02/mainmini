@@ -1,6 +1,6 @@
 // @/lib/actions.ts
 'use server';
-import { interpretOceanDataQuery } from '@/ai/flows/interpret-ocean-data-query';
+import { generalChat } from '@/ai/flows/general-chat';
 
 export async function handleUserQuery(query: string) {
   if (!query) {
@@ -11,18 +11,16 @@ export async function handleUserQuery(query: string) {
   }
 
   try {
-    const result = await interpretOceanDataQuery({ query });
-    // In a real app, this payload would be sent to an n8n workflow.
-    // For this demo, we'll return a stringified version of the payload.
+    const result = await generalChat({ message: query });
     return {
       success: true,
-      message: `I've interpreted your request. Here is the data payload that would be sent to our workflow system for processing:\n\n\`\`\`json\n${result.n8nWorkflowPayload}\n\`\`\``,
+      message: result.reply,
     };
   } catch (error) {
     console.error('Error interpreting query:', error);
     return {
       success: false,
-      message: 'Sorry, I had trouble understanding that. Could you please rephrase your request?',
+      message: 'Sorry, I had trouble with that. Could you please rephrase?',
     };
   }
 }

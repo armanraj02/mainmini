@@ -65,6 +65,11 @@ export default function MapSection() {
                 >
                   <div className="p-2">
                     <p className="text-sm text-foreground">{selectedMarker.info}</p>
+                    {selectedMarker.link && (
+                      <a href={selectedMarker.link} target="_blank" rel="noopener noreferrer" className="text-sm text-primary hover:underline mt-2 block">
+                        Learn More
+                      </a>
+                    )}
                   </div>
                 </InfoWindow>
               )}

@@ -76,4 +76,11 @@ export const mapMarkers = [
     title: 'Gulf Stream Sensor',
     info: 'Velocity: 2.5 m/s',
   },
+  {
+    id: 'indian_argo',
+    position: { lat: 17.25, lng: 78.47 },
+    title: 'Indian Argo Project',
+    info: 'Operated by INCOIS, monitoring the Indian Ocean.',
+    link: 'https://incois.gov.in/OON/index.jsp'
+  }
 ];

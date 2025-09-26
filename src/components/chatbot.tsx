@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect, useOptimistic } from 'react';
+import { useState, useRef, useEffect, useTransition } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,12 +19,10 @@ type Message = {
 export default function Chatbot() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
-  const [optimisticMessages, addOptimisticMessage] = useOptimistic<Message[], { user: Message, assistant: Message }>(
-    messages,
-    (state, { user, assistant }) => [...state, user, assistant]
-  );
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
+  const [isPending, startTransition] = useTransition();
+  const nextId = useRef(Date.now());
 
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -33,33 +31,30 @@ export default function Chatbot() {
         behavior: 'smooth',
       });
     }
-  }, [optimisticMessages]);
+  }, [messages]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const trimmedInput = input.trim();
     if (!trimmedInput) return;
 
-    const userMessage: Message = { id: Date.now(), role: 'user', text: trimmedInput };
-    const assistantLoadingMessage: Message = { id: Date.now() + 1, role: 'assistant', text: '...' };
+    const userMessage: Message = { id: nextId.current++, role: 'user', text: trimmedInput };
+    const assistantMessageId = nextId.current++;
 
     setInput('');
-    addOptimisticMessage({ user: userMessage, assistant: assistantLoadingMessage });
-    
-    setMessages(prev => [...prev, userMessage]);
+
+    // Push user + loading assistant into a single messages array to avoid key duplication
+    setMessages(prev => [...prev, userMessage, { id: assistantMessageId, role: 'assistant', text: '...' }]);
 
     const result = await handleUserQuery(trimmedInput);
 
     if (result.success) {
-      const assistantMessage: Message = { id: Date.now() + 1, role: 'assistant', text: result.message };
-      setMessages(prev => [...prev, assistantMessage]);
+      // Replace the loading assistant message with the final reply, preserving the same id
+      setMessages(prev => prev.map(m => (m.id === assistantMessageId ? { ...m, text: result.message } : m)));
     } else {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: result.message,
-      });
-       setMessages(prev => [...prev.filter(m => m.id !== userMessage.id)]);
+      toast({ variant: 'destructive', title: 'Error', description: result.message });
+      // Remove the loading bubble on error
+      setMessages(prev => prev.filter(m => m.id !== assistantMessageId));
     }
   };
 
@@ -67,20 +62,19 @@ export default function Chatbot() {
     if (text === '...') {
       return <Loader2 className="h-5 w-5 animate-spin" />;
     }
-    // Using a regex to replace ```json ... ``` with a <pre><code> block
     const html = text.replace(/```json\n([\s\S]*?)\n```/g, '<pre class="bg-muted p-2 rounded-md"><code>$1</code></pre>');
     return <div dangerouslySetInnerHTML={{ __html: html }} />;
-  }
+  };
 
   return (
-    <div className="flex h-full w-full max-w-2xl flex-col rounded-xl border bg-card shadow-2xl">
-      <div className="flex items-center p-4 border-b">
+    <div className="flex h-[380px] w-full max-w-2xl flex-col rounded-xl border bg-card shadow-2xl">
+      <div className="flex items-center p-3 border-b">
         <Bot className="h-6 w-6 text-primary" />
-        <h3 className="text-lg font-semibold ml-2">ARGO Data Assistant</h3>
+        <h3 className="text-lg font-semibold ml-2">AI Chat Assistant</h3>
       </div>
       <ScrollArea className="flex-1" ref={scrollAreaRef}>
-        <div className="p-4 space-y-6">
-          {optimisticMessages.map((message) => (
+        <div className="p-3 space-y-6">
+          {messages.map(message => (
             <div
               key={message.id}
               className={cn(
@@ -116,22 +110,23 @@ export default function Chatbot() {
           ))}
         </div>
       </ScrollArea>
-      <div className="p-4 border-t">
+      <div className="p-3 border-t">
         <form onSubmit={handleSubmit} className="flex items-center gap-2">
           <Input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask about ocean data, e.g., 'Show me temperature anomalies in the Pacific'"
+            placeholder="Ask me anything"
             className="flex-1 text-base"
+            disabled={isPending}
           />
-          <Button type="submit" size="icon" disabled={!input.trim()}>
+          <Button type="submit" size="icon" disabled={!input.trim() || isPending}>
             <Send className="h-5 w-5" />
             <span className="sr-only">Send</span>
           </Button>
         </form>
-         <p className="text-xs text-muted-foreground mt-2 text-center">
-            Guest users have limited chatbot features. Login for full access.
-          </p>
+        <p className="text-xs text-muted-foreground mt-2 text-center">
+          Guest users have limited chatbot features. Login for full access.
+        </p>
       </div>
     </div>
   );

@@ -4,16 +4,16 @@ import { MessageSquare } from 'lucide-react';
 
 export default function HeroChatSection() {
   return (
-    <section id="home" className="relative w-full bg-cover bg-center bg-no-repeat" style={{ backgroundImage: "url('/ocean-bg.jpg')" }}>
-        <div className="absolute inset-0 bg-background/80 backdrop-blur-sm" />
-        <section id="chat" className="relative container mx-auto px-4 md:px-6">
-        <div className="grid md:grid-cols-2 gap-12 items-center">
-            <div className="flex flex-col items-start text-left">
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tighter text-foreground mb-4 font-headline">
-                Conversational <span className="text-primary">Ocean Data</span> Discovery
+    <section id="home" className="relative w-full bg-cover bg-center bg-no-repeat min-h-screen py-0" style={{ backgroundImage: "url('/licensed-image.jpeg')" }}>
+        <div className="absolute inset-0 bg-black/40" />
+        <section id="chat" className="relative container mx-auto px-4 md:px-6 h-[calc(100vh-5rem)] pt-20">
+        <div className="grid md:grid-cols-2 gap-12 items-center h-full">
+            <div className="flex flex-col items-start text-left justify-center">
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tighter text-white mb-4 font-headline">
+                Conversational <span className="text-primary">AI</span> for Everyone
             </h1>
-            <p className="text-lg md:text-xl text-muted-foreground max-w-xl mb-8">
-                FloatChat AI provides an intuitive, AI-powered interface to explore and visualize complex ARGO ocean data. Just ask.
+            <p className="text-lg md:text-xl text-white/90 max-w-xl mb-8">
+                Chat naturally and get helpful answers on any topic. Try asking about plans, summaries, how-tos, or brainstorming.
             </p>
             <div className="flex gap-4">
                 <Button size="lg" asChild className="bg-green-500 hover:bg-green-600 text-white">
@@ -23,7 +23,7 @@ export default function HeroChatSection() {
                 </Button>
             </div>
             </div>
-            <div className="h-[600px] flex items-center justify-center">
+            <div className="flex items-center justify-center h-full">
             <Chatbot />
             </div>
         </div>
