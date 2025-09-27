@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import AuthButtons from '@/components/auth-buttons';
 import Logo from '@/components/logo';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/contexts/i18n';
 
 const navLinks = [
   { name: 'Chat', href: '#chat' },
@@ -14,6 +15,7 @@ const navLinks = [
 ];
 
 export default function Header() {
+  const { lang, setLang, t } = useI18n();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
@@ -43,7 +45,7 @@ export default function Header() {
       <div className="container mx-auto flex h-20 items-center justify-between px-4 md:px-6">
         <a href="#home" onClick={(e) => handleNavClick(e, '#home')} className="flex items-center gap-2">
           <Logo />
-          <span className="text-xl font-bold text-foreground">FloatChat AI</span>
+          <span className="text-xl font-bold text-foreground">{t('app_name')}</span>
         </a>
         <nav className="hidden md:flex items-center gap-6">
           {navLinks.map((link) => (
@@ -58,6 +60,18 @@ export default function Header() {
           ))}
         </nav>
         <div className="hidden md:flex items-center gap-4">
+          <select
+            value={lang}
+            onChange={(e) => setLang(e.target.value as any)}
+            className="rounded-md border bg-background px-2 py-1 text-sm"
+            aria-label={t('language')}
+          >
+            <option value="en">English</option>
+            <option value="fr">Français</option>
+            <option value="kn">Kannada</option>
+            <option value="hi">हिंदी</option>
+            <option value="ml">Malayalam</option>
+          </select>
           <Button variant="ghost" size="icon">
             <Bell className="h-5 w-5" />
             <span className="sr-only">Notifications</span>
@@ -85,6 +99,18 @@ export default function Header() {
               </a>
             ))}
             <div className="flex flex-col items-center gap-4 mt-4 w-full">
+              <select
+                value={lang}
+                onChange={(e) => setLang(e.target.value as any)}
+                className="w-full rounded-md border bg-background px-2 py-2 text-sm"
+                aria-label={t('language')}
+              >
+                <option value="en">English</option>
+                <option value="fr">Français</option>
+                <option value="kn">Kannada</option>
+                <option value="hi">हिंदी</option>
+                <option value="ml">Malayalam</option>
+              </select>
               <Button variant="ghost" size="icon">
                 <Bell className="h-6 w-6" />
                 <span className="sr-only">Notifications</span>
