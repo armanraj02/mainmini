@@ -4,8 +4,8 @@ import './globals.css';
 import { LanguageProvider } from "@/contexts/i18n";
 
 export const metadata: Metadata = {
-  title: 'FloatChat AI - Conversational Ocean Data Discovery',
-  description: 'An AI-Powered Conversational Interface for ARGO Ocean Data Discovery and Visualization.',
+  title: 'FarmChat AI - AI-Powered Agricultural Assistant',
+  description: 'Get expert farming advice, crop disease detection, and farm data insights with AI-powered agricultural assistance.',
   icons: {
     icon: '/favicon.ico',
   },

@@ -3,9 +3,9 @@
 'use server';
 
 /**
- * @fileOverview An AI agent that interprets user queries and fetches relevant ocean data through n8n workflows.
+ * @fileOverview An AI agent that interprets user queries and fetches relevant agricultural and farm data through n8n workflows.
  *
- * - interpretOceanDataQuery - A function that interprets the ocean data query.
+ * - interpretOceanDataQuery - A function that interprets the agricultural/farm data query.
  * - InterpretOceanDataQueryInput - The input type for the interpretOceanDataQuery function.
  * - InterpretOceanDataQueryOutput - The return type for the interpretOceanDataQuery function.
  */
@@ -14,7 +14,7 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const InterpretOceanDataQueryInputSchema = z.object({
-  query: z.string().describe('The user query about ocean data.'),
+  query: z.string().describe('The user query about agricultural or farm data.'),
 });
 export type InterpretOceanDataQueryInput = z.infer<typeof InterpretOceanDataQueryInputSchema>;
 
@@ -37,11 +37,11 @@ const prompt = ai.definePrompt({
   name: 'interpretOceanDataQueryPrompt',
   input: {schema: InterpretOceanDataQueryInputSchema},
   output: {schema: InterpretOceanDataQueryOutputSchema},
-  prompt: `You are an expert in interpreting user queries related to ocean data and converting them into payloads suitable for an n8n workflow.
+  prompt: `You are an expert in interpreting user queries related to agricultural and farm data, converting them into payloads suitable for an n8n workflow.
 
   The n8n workflow expects a JSON payload that specifies the data to fetch and how to process it.
-  Consider the user's query, understand the intent, and generate the appropriate JSON payload for the n8n workflow.
-  The n8n workflow is capable of fetching ocean data, filtering, aggregating, performing calculations, and generating visualizations.
+  Consider the user's query about farm data (crop yields, soil conditions, weather, market prices, etc.), understand the intent, and generate the appropriate JSON payload for the n8n workflow.
+  The n8n workflow is capable of fetching agricultural data, filtering, aggregating, performing calculations, and generating visualizations.
   Make sure that the n8nWorkflowPayload contains ALL the information required to fulfil the user's request.
   User Query: {{{query}}}`,
 });

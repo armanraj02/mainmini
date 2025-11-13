@@ -21,21 +21,21 @@ import {
 } from "recharts";
 
 const monthlyTrend = [
-  { month: "Feb", temperature: 15.1, salinity: 34.7 },
-  { month: "Apr", temperature: 16.3, salinity: 35.1 },
-  { month: "Jun", temperature: 18.1, salinity: 35.4 },
-  { month: "Aug", temperature: 19.7, salinity: 35.3 },
-  { month: "Oct", temperature: 18.4, salinity: 35.1 },
-  { month: "Dec", temperature: 16.0, salinity: 34.9 },
+  { month: "Feb", yield: 4.2, soilpH: 6.8 },
+  { month: "Apr", yield: 5.1, soilpH: 6.9 },
+  { month: "Jun", yield: 6.8, soilpH: 7.0 },
+  { month: "Aug", yield: 7.5, soilpH: 6.9 },
+  { month: "Oct", yield: 6.2, soilpH: 6.7 },
+  { month: "Dec", yield: 4.8, soilpH: 6.6 },
 ];
 
-const speciesAbundance = [
-  { name: "Atlantic Cod", value: 320 },
-  { name: "Atlantic Salmon", value: 120 },
-  { name: "Bluefin Tuna", value: 45 },
-  { name: "Atlantic Mackerel", value: 540 },
-  { name: "Atlantic Herring", value: 980 },
-  { name: "Saithe (Pollock)", value: 210 },
+const cropYields = [
+  { name: "Wheat", value: 4.2 },
+  { name: "Corn", value: 8.5 },
+  { name: "Rice", value: 5.8 },
+  { name: "Tomato", value: 12.3 },
+  { name: "Potato", value: 25.6 },
+  { name: "Soybean", value: 3.2 },
 ];
 
 export default function DashboardSection() {
@@ -51,10 +51,10 @@ export default function DashboardSection() {
     const yearsDiff = Math.ceil(daysDiff / 365);
     
     // Base values for full year (365 days)
-    const baseRecords = 1200000;
-    const baseTemp = 17.2;
-    const baseSpecies = 1832;
-    const baseSalinity = 34.9;
+    const baseRecords = 45000;
+    const baseTemp = 22.5;
+    const baseCropTypes = 12;
+    const baseSoilpH = 6.8;
     
     // Use deterministic "random" values based on date range to avoid hydration issues
     const seed = startDate.getTime() + endDate.getTime();
@@ -63,25 +63,25 @@ export default function DashboardSection() {
     
     // Calculate proportional values based on date range
     const totalRecords = Math.round((baseRecords * daysDiff) / 365);
-    const avgTemp = baseTemp + (pseudoRandom - 0.5) * 2; // Add some variation
-    const uniqueSpecies = Math.round((baseSpecies * daysDiff) / 365);
-    const avgSalinity = baseSalinity + (pseudoRandom2 - 0.5) * 0.5; // Add some variation
+    const avgTemp = baseTemp + (pseudoRandom - 0.5) * 5; // Add some variation
+    const cropTypes = Math.round((baseCropTypes * daysDiff) / 365);
+    const avgSoilpH = baseSoilpH + (pseudoRandom2 - 0.5) * 0.3; // Add some variation
     
     // Calculate percentage changes based on date range
     const recordChange = daysDiff > 30 ? `+${Math.round((pseudoRandom * 10 + 2) * 10) / 10}% from last ${monthsDiff > 1 ? `${monthsDiff} months` : 'month'}` : 'New data';
     const tempChange = yearsDiff > 0 ? `${pseudoRandom > 0.5 ? '+' : '-'}${Math.round((pseudoRandom2 * 2 + 0.1) * 10) / 10}°C from last year` : 'Current period';
-    const speciesChange = daysDiff > 30 ? `+${Math.round(pseudoRandom * 50 + 5)} new species identified` : 'Baseline data';
-    const salinityTrend = daysDiff > 90 ? (pseudoRandom > 0.3 ? 'Stable trend' : 'Slight variation') : 'Current reading';
+    const cropChange = daysDiff > 30 ? `${Math.round(pseudoRandom * 3 + 1)} active crop types` : 'Baseline data';
+    const soilpHTrend = daysDiff > 90 ? (pseudoRandom > 0.3 ? 'Optimal range' : 'Needs attention') : 'Current reading';
     
     return {
       totalRecords,
       avgTemp,
-      uniqueSpecies,
-      avgSalinity,
+      cropTypes,
+      avgSoilpH,
       recordChange,
       tempChange,
-      speciesChange,
-      salinityTrend
+      cropChange,
+      soilpHTrend
     };
   };
 
@@ -104,13 +104,13 @@ export default function DashboardSection() {
       // Use deterministic values based on month index to avoid hydration issues
       const seed = startDate.getTime() + i;
       const pseudoRandom = (seed * 9301 + 49297) % 233280 / 233280;
-      const temperature = 15 + pseudoRandom * 8 + (Math.sin(i * 0.5) * 2); // Seasonal variation
-      const salinity = 34.5 + pseudoRandom * 1.5 + (Math.cos(i * 0.3) * 0.5);
+      const cropYield = 4 + pseudoRandom * 4 + (Math.sin(i * 0.5) * 1.5); // Seasonal variation
+      const soilpH = 6.5 + pseudoRandom * 0.8 + (Math.cos(i * 0.3) * 0.2);
       
       data.push({
         month: months[monthIndex],
-        temperature: Math.round(temperature * 10) / 10,
-        salinity: Math.round(salinity * 10) / 10
+        yield: Math.round(cropYield * 10) / 10,
+        soilpH: Math.round(soilpH * 10) / 10
       });
     }
     
@@ -124,7 +124,7 @@ export default function DashboardSection() {
       <div className="container mx-auto px-4 md:px-6">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3 mb-8">
           <div>
-            <h2 className="text-3xl md:text-4xl font-bold tracking-tight font-headline">Unified Analytics Dashboard</h2>
+            <h2 className="text-3xl md:text-4xl font-bold tracking-tight font-headline">Farm Analytics Dashboard</h2>
             <div className="flex items-center gap-2 mt-2">
               <Popover open={isStartDateOpen} onOpenChange={setIsStartDateOpen}>
                 <PopoverTrigger asChild>
@@ -188,7 +188,7 @@ export default function DashboardSection() {
             <Button asChild className="bg-primary hover:bg-primary/90">
               <a href="/dashboard">
                 <Database className="mr-2 h-4 w-4" />
-                Dataset Dashboard
+                Farm Data Dashboard
               </a>
             </Button>
           </div>
@@ -217,16 +217,16 @@ export default function DashboardSection() {
           </Card>
           <Card>
             <CardHeader>
-              <CardDescription>Unique Species</CardDescription>
-              <CardTitle className="text-3xl">{stats.uniqueSpecies.toLocaleString()}</CardTitle>
-              <p className="text-xs text-muted-foreground">{stats.speciesChange}</p>
+              <CardDescription>Crop Types</CardDescription>
+              <CardTitle className="text-3xl">{stats.cropTypes}</CardTitle>
+              <p className="text-xs text-muted-foreground">{stats.cropChange}</p>
             </CardHeader>
           </Card>
           <Card>
             <CardHeader>
-              <CardDescription>Avg. Salinity</CardDescription>
-              <CardTitle className="text-3xl">{stats.avgSalinity.toFixed(1)} PSU</CardTitle>
-              <p className="text-xs text-muted-foreground">{stats.salinityTrend}</p>
+              <CardDescription>Soil pH</CardDescription>
+              <CardTitle className="text-3xl">{stats.avgSoilpH.toFixed(1)}</CardTitle>
+              <p className="text-xs text-muted-foreground">{stats.soilpHTrend}</p>
             </CardHeader>
           </Card>
         </div>
@@ -234,8 +234,8 @@ export default function DashboardSection() {
         <div className="grid gap-6 lg:grid-cols-2">
           <Card>
             <CardHeader>
-              <CardTitle>Oceanographic Trends</CardTitle>
-              <CardDescription>Monthly average temperature and salinity.</CardDescription>
+              <CardTitle>Agricultural Trends</CardTitle>
+              <CardDescription>Monthly crop yield and soil pH metrics.</CardDescription>
             </CardHeader>
             <CardContent style={{height: 380}}>
               <ResponsiveContainer width="100%" height="100%">
@@ -246,8 +246,8 @@ export default function DashboardSection() {
                   <YAxis yAxisId="right" orientation="right" />
                   <Tooltip />
                   <Legend />
-                  <Line yAxisId="left" type="monotone" dataKey="temperature" name="Temperature (°C)" stroke="#22c55e" activeDot={{r: 6}} />
-                  <Line yAxisId="right" type="monotone" dataKey="salinity" name="Salinity (PSU)" stroke="#a3e635" />
+                  <Line yAxisId="left" type="monotone" dataKey="yield" name="Yield (tons/ha)" stroke="#22c55e" activeDot={{r: 6}} />
+                  <Line yAxisId="right" type="monotone" dataKey="soilpH" name="Soil pH" stroke="#a3e635" />
                 </RLineChart>
               </ResponsiveContainer>
             </CardContent>
@@ -255,12 +255,12 @@ export default function DashboardSection() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Fisheries Abundance</CardTitle>
-              <CardDescription>Total abundance by common species.</CardDescription>
+              <CardTitle>Crop Yield Distribution</CardTitle>
+              <CardDescription>Average yield by crop type (tons/ha).</CardDescription>
             </CardHeader>
             <CardContent style={{height: 380}}>
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={speciesAbundance} layout="vertical" margin={{top: 10, right: 20, left: 40, bottom: 10}}>
+                <BarChart data={cropYields} layout="vertical" margin={{top: 10, right: 20, left: 40, bottom: 10}}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis type="number" hide />
                   <YAxis type="category" dataKey="name" width={160} />
@@ -277,17 +277,17 @@ export default function DashboardSection() {
             <CardHeader>
               <CardTitle className="flex items-center justify-center gap-2">
                 <Upload className="h-5 w-5" />
-                Upload Your Own Dataset
+                Upload Your Farm Data
               </CardTitle>
               <CardDescription>
-                Upload a CSV from Google Sheets and explore it interactively with our advanced analytics tools.
+                Upload a CSV with your farm data (yields, soil tests, weather logs) and explore it interactively with our advanced analytics tools.
               </CardDescription>
             </CardHeader>
             <CardContent>
               <Button asChild size="lg" className="w-full">
                 <a href="/dashboard">
                   <Database className="mr-2 h-4 w-4" />
-                  Go to Dataset Dashboard
+                  Go to Farm Data Dashboard
                 </a>
               </Button>
             </CardContent>

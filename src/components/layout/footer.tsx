@@ -8,10 +8,10 @@ export default function Footer() {
         <div className="flex flex-col md:flex-row justify-between items-center gap-6">
           <div className="flex items-center gap-2">
             <Logo />
-            <span className="text-lg font-semibold">FloatChat AI</span>
+            <span className="text-lg font-semibold">FarmChat AI</span>
           </div>
           <p className="text-sm text-muted-foreground">
-            © {new Date().getFullYear()} FloatChat AI. All rights reserved.
+            © {new Date().getFullYear()} FarmChat AI. All rights reserved.
           </p>
           <div className="flex gap-4">
             <a href="#" className="text-sm text-muted-foreground hover:text-primary">

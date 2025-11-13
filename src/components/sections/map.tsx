@@ -32,18 +32,18 @@ export default function MapSection() {
       <div className="container mx-auto px-4 md:px-6">
         <div className="flex flex-col items-center text-center mb-12">
           <h2 className="text-3xl md:text-4xl font-bold tracking-tight font-headline">
-            Interactive ARGO Data Map
+            Interactive Farm Map
           </h2>
           <p className="mt-4 max-w-3xl text-lg text-muted-foreground">
-            Explore real-time data from ARGO floats deployed across the world's oceans. Click a marker for details.
+            Explore your farm fields, crop distribution, and soil health data. Click a marker to view field details and metrics.
           </p>
         </div>
         <div className="w-full h-[600px] rounded-xl overflow-hidden border shadow-lg">
           <APIProvider apiKey={apiKey}>
             <Map
               defaultCenter={position}
-              defaultZoom={3}
-              mapId="float_chat_map"
+              defaultZoom={10}
+              mapId="farm_chat_map"
               gestureHandling={'greedy'}
               disableDefaultUI={true}
             >

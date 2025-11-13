@@ -1,55 +1,55 @@
 'use server';
 /**
- * @fileOverview A flow for generating a daily summary of key ocean data insights.
+ * @fileOverview A flow for generating a daily summary of key farm and agricultural data insights.
  *
- * - generateDailyOceanDataSummary - A function that generates the daily ocean data summary.
- * - GenerateDailyOceanDataSummaryInput - The input type for the generateDailyOceanDataSummary function (currently empty).
- * - GenerateDailyOceanDataSummaryOutput - The return type for the generateDailyOceanDataSummary function.
+ * - generateDailyFarmDataSummary - A function that generates the daily farm data summary.
+ * - GenerateDailyFarmDataSummaryInput - The input type for the generateDailyFarmDataSummary function (currently empty).
+ * - GenerateDailyFarmDataSummaryOutput - The return type for the generateDailyFarmDataSummary function.
  */
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
-const GenerateDailyOceanDataSummaryInputSchema = z.object({});
-export type GenerateDailyOceanDataSummaryInput = z.infer<typeof GenerateDailyOceanDataSummaryInputSchema>;
+const GenerateDailyFarmDataSummaryInputSchema = z.object({});
+export type GenerateDailyFarmDataSummaryInput = z.infer<typeof GenerateDailyFarmDataSummaryInputSchema>;
 
-const GenerateDailyOceanDataSummaryOutputSchema = z.object({
-  summary: z.string().describe('A summary of key ocean data insights for the day.'),
+const GenerateDailyFarmDataSummaryOutputSchema = z.object({
+  summary: z.string().describe('A summary of key farm and agricultural data insights for the day.'),
 });
-export type GenerateDailyOceanDataSummaryOutput = z.infer<typeof GenerateDailyOceanDataSummaryOutputSchema>;
+export type GenerateDailyFarmDataSummaryOutput = z.infer<typeof GenerateDailyFarmDataSummaryOutputSchema>;
 
-export async function generateDailyOceanDataSummary(
-  input: GenerateDailyOceanDataSummaryInput
-): Promise<GenerateDailyOceanDataSummaryOutput> {
-  return generateDailyOceanDataSummaryFlow(input);
+export async function generateDailyFarmDataSummary(
+  input: GenerateDailyFarmDataSummaryInput
+): Promise<GenerateDailyFarmDataSummaryOutput> {
+  return generateDailyFarmDataSummaryFlow(input);
 }
 
 const prompt = ai.definePrompt({
-  name: 'generateDailyOceanDataSummaryPrompt',
-  input: {schema: GenerateDailyOceanDataSummaryInputSchema},
-  output: {schema: GenerateDailyOceanDataSummaryOutputSchema},
-  prompt: `You are an expert in oceanographic data analysis.
-  Generate a concise daily summary of key ocean data insights, including trends and anomalies, suitable for researchers, students, and government officials.
-  Focus on high-level information and potential areas of concern.
+  name: 'generateDailyFarmDataSummaryPrompt',
+  input: {schema: GenerateDailyFarmDataSummaryInputSchema},
+  output: {schema: GenerateDailyFarmDataSummaryOutputSchema},
+  prompt: `You are an expert in agricultural data analysis and farm management.
+  Generate a concise daily summary of key farm data insights, including crop health, soil conditions, weather patterns, and market trends, suitable for farmers, agricultural advisors, and farm managers.
+  Focus on actionable insights, potential issues, and recommendations for the day.
   Current Date: {{currentDate}}
-  Observed Ocean Data: {{oceanData}}`,
+  Observed Farm Data: {{farmData}}`,
 });
 
-const generateDailyOceanDataSummaryFlow = ai.defineFlow(
+const generateDailyFarmDataSummaryFlow = ai.defineFlow(
   {
-    name: 'generateDailyOceanDataSummaryFlow',
-    inputSchema: GenerateDailyOceanDataSummaryInputSchema,
-    outputSchema: GenerateDailyOceanDataSummaryOutputSchema,
+    name: 'generateDailyFarmDataSummaryFlow',
+    inputSchema: GenerateDailyFarmDataSummaryInputSchema,
+    outputSchema: GenerateDailyFarmDataSummaryOutputSchema,
   },
   async input => {
-    // In a real application, you would fetch the latest ocean data here.
+    // In a real application, you would fetch the latest farm data here.
     // This is a placeholder for demonstration purposes.
-    const oceanData = 'Placeholder: Recent satellite data shows a significant increase in sea surface temperature in the North Atlantic.  Also, a decrease in plankton levels was observed in the Pacific. There was a decrease in acidity in the Indian Ocean.';
+    const farmData = 'Placeholder: Recent data shows optimal soil moisture levels across most fields. Wheat fields show healthy growth with 85% of crops in good condition. Soil pH levels are within optimal range (6.5-7.0). Weather forecast indicates favorable conditions for the next 3 days. Market prices for wheat have increased by 5% this week.';
     const currentDate = new Date().toLocaleDateString();
 
     const {output} = await prompt({
       ...input,
-      oceanData,
+      farmData,
       currentDate,
     });
     return output!;

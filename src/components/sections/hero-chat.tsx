@@ -3,6 +3,7 @@ import Chatbot from '@/components/chatbot';
 import { Button } from '@/components/ui/button';
 import { MessageSquare } from 'lucide-react';
 import { useI18n } from '@/contexts/i18n';
+import QuickAccessButton from '@/components/quick-access-button';
 
 export default function HeroChatSection() {
   const { t } = useI18n();
@@ -24,6 +25,7 @@ export default function HeroChatSection() {
                     <MessageSquare className="mr-2 h-5 w-5" /> {t('whatsapp_quick')}
                 </a>
                 </Button>
+                <QuickAccessButton />
             </div>
             </div>
             <div className="flex items-center justify-center h-full">

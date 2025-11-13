@@ -10,8 +10,6 @@ import { useI18n } from '@/contexts/i18n';
 
 const navLinks = [
   { name: 'Chat', href: '#chat' },
-  { name: 'Dashboard', href: '#dashboard' },
-  { name: 'Map', href: '#map' },
 ];
 
 export default function Header() {
