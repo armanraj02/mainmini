@@ -113,8 +113,8 @@ export default function AuthButtons() {
   }
 
   return (
-    <Button onClick={handleLogin}>
-      <LogIn /> Login with Google
+    <Button onClick={handleLogin} className="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white shadow-sm hover:shadow-md transition-all duration-200">
+      <LogIn className="h-4 w-4" /> Login with Google
     </Button>
   );
 }

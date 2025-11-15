@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { getFirebaseAuth } from '@/lib/firebase';
-import { Google } from 'lucide-react';
+import { LogIn } from 'lucide-react';
 import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 
 export default function LoginPage() {
@@ -64,7 +64,7 @@ export default function LoginPage() {
           )}
           {status !== 'signedin' ? (
             <Button onClick={handleGoogle} disabled={status === 'loading'} className="w-full">
-              <Google className="h-4 w-4 mr-2" /> Continue with Google
+              <LogIn className="h-4 w-4 mr-2" /> Continue with Google
             </Button>
           ) : (
             <div className="flex items-center justify-between">

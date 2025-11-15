@@ -37,13 +37,15 @@ export default function Header() {
     <header
       className={cn(
         'sticky top-0 z-50 w-full transition-all duration-300',
-        isScrolled ? 'border-b border-border/40 bg-background/95 backdrop-blur-sm' : 'bg-background/0'
+        isScrolled 
+          ? 'border-b border-border/40 bg-background/95 backdrop-blur-md shadow-professional' 
+          : 'bg-transparent'
       )}
     >
       <div className="container mx-auto flex h-20 items-center justify-between px-4 md:px-6">
-        <a href="#home" onClick={(e) => handleNavClick(e, '#home')} className="flex items-center gap-2">
+        <a href="#home" onClick={(e) => handleNavClick(e, '#home')} className="flex items-center gap-3 group">
           <Logo />
-          <span className="text-xl font-bold text-foreground">{t('app_name')}</span>
+          <span className="text-xl font-bold text-foreground group-hover:text-primary transition-colors">{t('app_name')}</span>
         </a>
         <nav className="hidden md:flex items-center gap-6">
           {navLinks.map((link) => (

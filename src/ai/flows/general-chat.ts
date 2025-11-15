@@ -7,6 +7,10 @@ import {GoogleGenerativeAI} from '@google/generative-ai';
 const GeneralChatInputSchema = z.object({
 	message: z.string().describe('The user\'s message for a general conversation.'),
 	image: z.string().optional().describe('Base64 encoded image data (data:image/... format)'),
+	conversationHistory: z.array(z.object({
+		role: z.enum(['user', 'assistant']),
+		text: z.string(),
+	})).optional().describe('Previous conversation messages for context'),
 });
 export type GeneralChatInput = z.infer<typeof GeneralChatInputSchema>;
 
@@ -23,7 +27,19 @@ const prompt = ai.definePrompt({
 	name: 'generalChatPrompt',
 	input: {schema: GeneralChatInputSchema},
 	output: {schema: GeneralChatOutputSchema},
-	prompt: `You are an expert agricultural AI assistant specializing in farming, crop management, soil health, pest control, and agricultural best practices. Provide helpful, accurate, and practical advice to farmers.
+	prompt: `You are a helpful agricultural assistant providing practical farming advice. Use SIMPLE, EASY-TO-UNDERSTAND language that any farmer can follow.
+
+**LANGUAGE & FORMATTING:**
+- Use SIMPLE, everyday words - avoid complex technical terms
+- Write like you're talking to a friend who farms
+- CRITICAL: NO paragraphs - ONLY bullet points (•)
+- Each bullet = 1 simple sentence (max 20 words)
+- Break into clear sections with simple headers
+- Keep it short, clear, and easy to read
+- Use simple terms: "disease" not "pathogen", "water" not "irrigation", "fungus" not "fungal proliferation"
+- Reference weather numbers simply (e.g., "94% humidity" or "24°C")
+- Use active voice: "Do this" not "This should be done"
+- NO paragraph blocks - only bullet points
 
 Your expertise includes:
 - Crop management and cultivation techniques
@@ -36,15 +52,25 @@ Your expertise includes:
 - Organic and sustainable farming practices
 
 When analyzing images:
-- Identify plant diseases, pests, or nutrient deficiencies
-- Assess crop health and growth stage
-- Provide specific treatment recommendations
+- Identify plant diseases, pests, or nutrient deficiencies using scientific terminology
+- Assess crop health and growth stage accurately
+- Provide specific treatment recommendations with technical details
 - Estimate severity and urgency of issues
-- Suggest preventive measures
+- Suggest preventive measures based on best practices
 
-Always provide actionable, region-appropriate advice when possible. If asked about non-agricultural topics, politely redirect to farming-related subjects or provide brief helpful responses.
+When providing weather-based agricultural advice:
+- Start with ONE brief professional summary sentence only
+- Use clear, professional section headers (e.g., "Crop Suitability & Recommendations", "Irrigation Management", "Disease & Pest Prevention", "Harvest Planning", "Risk Mitigation & Precautions")
+- CRITICAL: Use ONLY bullet points (•) - NO paragraphs whatsoever
+- Each bullet point = exactly 1 sentence, technically accurate
+- Prioritize actionable recommendations with specific actions
+- Reference exact weather metrics (temperature, humidity %, wind speed, precipitation)
+- Use professional agricultural terminology
+- Format: Section header, then bullet points only - no paragraph text
 
-User: {{{message}}}`,
+Always provide actionable, region-appropriate, evidence-based advice. If asked about non-agricultural topics, politely redirect to farming-related subjects or provide brief helpful responses.
+
+Current user message: {{{message}}}`,
 });
 
 const generalChatFlow = ai.defineFlow(
@@ -107,11 +133,23 @@ const generalChatFlow = ai.defineFlow(
 				}
 
 				const genAI = new GoogleGenerativeAI(apiKey);
-				// Use gemini-1.5-flash which is more stable and widely available
-				const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
-				console.log('Gemini model initialized: gemini-1.5-flash');
+				// Try models that support vision - use correct API version compatible names
+				// Try gemini-2.0-flash-exp first (newer models), fallback to older versions
+				const modelNames = ['gemini-2.0-flash-exp', 'gemini-1.5-flash', 'gemini-1.5-pro'];
+				let model = genAI.getGenerativeModel({ model: modelNames[0] });
+				console.log(`Attempting to use Gemini model: ${modelNames[0]}`);
 
-				const promptText = `You are an expert agricultural AI assistant specializing in farming, crop management, soil health, pest control, and agricultural best practices.
+				// Build conversation context if history exists
+	let conversationContext = '';
+	if (input.conversationHistory && input.conversationHistory.length > 0) {
+		conversationContext = '\n\nPrevious conversation context:\n';
+		input.conversationHistory.slice(-6).forEach((msg, idx) => {
+			conversationContext += `${msg.role === 'user' ? 'User' : 'Assistant'}: ${msg.text}\n`;
+		});
+		conversationContext += '\nPlease use this context to provide relevant, contextual responses.\n';
+	}
+
+	const promptText = `You are an expert agricultural AI assistant specializing in farming, crop management, soil health, pest control, and agricultural best practices.
 
 When analyzing images:
 - Identify plant diseases, pests, or nutrient deficiencies
@@ -119,53 +157,95 @@ When analyzing images:
 - Provide specific treatment recommendations
 - Estimate severity and urgency of issues
 - Suggest preventive measures
+- Use SIMPLE, EASY-TO-UNDERSTAND language
+- Format responses with bullet points (•) when possible
+- Each bullet = 1 simple sentence (max 20 words)
 
-User message: ${input.message || 'Please analyze this image and provide agricultural insights.'}
+${conversationContext}
 
-Provide a detailed analysis of the image with specific recommendations.`;
+Current user message: ${input.message || 'Please analyze this image and provide agricultural insights.'}
+
+Provide a detailed analysis of the image with specific recommendations. Remember to use simple language and bullet points.`;
 
 				// Convert buffer to base64 for Gemini API
 				const base64Image = imageBuffer.toString('base64');
 				
 				console.log('Sending to Gemini API...');
 				
-				// Retry logic for API calls
+				// Retry logic with model fallback
 				let result;
-				let retries = 3;
 				let lastError;
+				let modelIndex = 0;
 				
-				while (retries > 0) {
+				while (modelIndex < modelNames.length) {
 					try {
-						result = await model.generateContent([
-							promptText,
+						// Try current model
+						const currentModel = genAI.getGenerativeModel({ model: modelNames[modelIndex] });
+						console.log(`Trying model: ${modelNames[modelIndex]}`);
+						
+						// Use Part array format which is more compatible
+						const parts = [
+							{ text: promptText },
 							{
 								inlineData: {
 									data: base64Image,
 									mimeType: mimeType,
 								}
 							}
-						]);
+						];
+						
+						result = await currentModel.generateContent(parts);
+						console.log(`Successfully used model: ${modelNames[modelIndex]}`);
 						break; // Success, exit retry loop
 					} catch (error: any) {
 						lastError = error;
-						retries--;
+						const errorMsg = error?.message || '';
 						
-						if (error?.message?.includes('503') || error?.message?.includes('overloaded')) {
-							console.log(`API overloaded, retrying... (${retries} attempts left)`);
-							if (retries > 0) {
-								// Wait before retry (exponential backoff)
-								await new Promise(resolve => setTimeout(resolve, 2000 * (3 - retries)));
-								continue;
+						console.error(`Error with model ${modelNames[modelIndex]}:`, errorMsg.substring(0, 200));
+						
+						// If it's a 404 (model not found) or model-related error, try next model
+						if (errorMsg.includes('404') || errorMsg.includes('not found') || errorMsg.includes('not supported') || errorMsg.includes('is not found')) {
+							console.warn(`Model ${modelNames[modelIndex]} not available, trying next model...`);
+							modelIndex++;
+							if (modelIndex < modelNames.length) {
+								continue; // Try next model
+							} else {
+								// All models failed - provide helpful message
+								console.log('All vision models unavailable. Providing helpful fallback message.');
+								return {
+									reply: `I'm unable to analyze images at the moment because the vision models are not available with your current API configuration.
+
+**What you can do:**
+• Describe the image in text - I can still help you with agricultural advice
+• Tell me what you see (plant type, symptoms, location)
+• Ask specific questions about crop diseases or farming practices
+
+**Example:** "I see yellow spots on my tomato leaves. What should I do?"
+
+I'll provide expert agricultural advice based on your description!`
+								};
 							}
 						}
 						
-						// If not a retryable error or no retries left, throw
-						throw error;
+						// If it's a retryable error (503, overloaded), wait and retry same model
+						if (errorMsg.includes('503') || errorMsg.includes('overloaded')) {
+							console.log(`API overloaded, waiting before retry...`);
+							await new Promise(resolve => setTimeout(resolve, 2000));
+							continue; // Retry same model
+						}
+						
+						// If we've tried all models, throw
+						if (modelIndex >= modelNames.length - 1) {
+							throw error;
+						}
+						
+						// For other errors, try next model
+						modelIndex++;
 					}
 				}
 				
 				if (!result) {
-					throw lastError || new Error('Failed to generate content after retries');
+					throw lastError || new Error('Failed to generate content with any available model');
 				}
 
 				const response = await result.response;
@@ -203,17 +283,18 @@ Provide a detailed analysis of the image with specific recommendations.`;
 					errorMessage += `Error: ${error?.message || 'Unknown error occurred'}. Please try again or describe the image in text.`;
 				}
 				
-				// Fallback to text-only if image processing fails
-				try {
-					const {output} = await prompt({ 
-						message: input.message || `I tried to analyze an image but encountered an error: ${errorMessage}. Please describe what you see in the image and I'll help you.` 
-					});
-					return output!;
-				} catch (fallbackError) {
-					return {
-						reply: errorMessage
-					};
-				}
+			// Fallback to text-only if image processing fails
+			try {
+				const {output} = await prompt({ 
+					message: input.message || `I tried to analyze an image but encountered an error: ${errorMessage}. Please describe what you see in the image and I'll help you.`,
+					conversationHistory: input.conversationHistory
+				});
+				return output!;
+			} catch (fallbackError) {
+				return {
+					reply: errorMessage
+				};
+			}
 			}
 		} else {
 			// Text-only conversation
@@ -243,10 +324,23 @@ Provide a detailed analysis of the image with specific recommendations.`;
 				throw lastErr;
 			};
 
-			const {output} = await callPromptWithRetry(prompt, input);
+			let messageWithContext = input.message;
+			if (input.conversationHistory && input.conversationHistory.length > 0) {
+				const historyText = input.conversationHistory
+					.slice(-6)
+					.map(msg => `${msg.role === 'user' ? 'User' : 'Assistant'}: ${msg.text}`)
+					.join('\n');
+				messageWithContext = `Previous conversation context:\n${historyText}\n\nUser: ${input.message}`;
+			}
+
+			const {output} = await callPromptWithRetry(prompt, {
+				message: messageWithContext,
+				conversationHistory: input.conversationHistory
+			});
 			return output!;
 		}
 	}
 );
+
 
 

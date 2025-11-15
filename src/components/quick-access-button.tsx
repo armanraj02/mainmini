@@ -14,20 +14,22 @@ export default function QuickAccessButton() {
       <DialogTrigger asChild>
         <Button 
           size="lg" 
-          className="bg-blue-500 hover:bg-blue-600 text-white"
+          className="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white shadow-professional transition-all duration-300 transform hover:scale-105"
           title="View weather and commodity prices"
         >
           <Cloud className="mr-2 h-5 w-5" />
           Quick Access
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto shadow-professional-lg border-border/50">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Cloud className="h-5 w-5" />
+          <DialogTitle className="flex items-center gap-2 text-xl font-bold bg-gradient-to-r from-blue-600 to-blue-500 bg-clip-text text-transparent">
+            <div className="p-1.5 rounded-lg bg-blue-500/10">
+              <Cloud className="h-5 w-5 text-blue-600" />
+            </div>
             Quick Access
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="text-muted-foreground">
             Get real-time weather updates and commodity prices
           </DialogDescription>
         </DialogHeader>

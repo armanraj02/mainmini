@@ -1,4 +1,19 @@
 import type {NextConfig} from 'next';
+import withPWAInit from 'next-pwa';
+import runtimeCaching from 'next-pwa/cache';
+
+const withPWA =
+  withPWAInit({
+    dest: 'public',
+    register: true,
+    skipWaiting: true,
+    runtimeCaching,
+    fallbacks: {
+      document: '/offline',
+    },
+    disable: process.env.NODE_ENV === 'development',
+  }) ??
+  ((config: NextConfig) => config);
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -38,4 +53,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default withPWA(nextConfig);

@@ -200,7 +200,13 @@ export default function Chatbot() {
     setMessages(prev => [...prev, userMessage, { id: assistantMessageId, role: 'assistant', text: '...' }]);
 
     // If OCR is enabled and image is present, extract text first
-    let finalQuery = trimmedInput;
+    let finalQuery = trimmedInput || '';
+    
+    // If there's an image but no text, add a default query
+    if (imageToSend && !finalQuery) {
+      finalQuery = 'Please analyze this image and provide agricultural insights.';
+    }
+    
     if (ocrMode && imageToSend) {
       try {
         const ocrResponse = await fetch('/api/ocr', {
@@ -212,7 +218,7 @@ export default function Chatbot() {
         if (ocrResponse.ok) {
           const ocrResult = await ocrResponse.json();
           if (ocrResult.success && ocrResult.text) {
-            finalQuery = `${trimmedInput ? trimmedInput + ' ' : ''}Extracted text from image: "${ocrResult.text}". Please analyze this text in the context of agriculture.`;
+            finalQuery = `${finalQuery ? finalQuery + ' ' : ''}Extracted text from image: "${ocrResult.text}". Please analyze this text in the context of agriculture.`;
             toast({ title: 'Text extracted from image', description: `${ocrResult.text.substring(0, 50)}...` });
           }
         }
@@ -224,7 +230,29 @@ export default function Chatbot() {
 
     // Send image data to the backend (for vision analysis) or OCR-extracted text
     // IMPORTANT: Only send image if OCR mode is OFF
-    const imageForBackend = ocrMode ? undefined : (imageToSend || undefined);
+    let imageForBackend = ocrMode ? undefined : (imageToSend || undefined);
+    
+    // Prepare conversation history (last 10 messages, excluding current user message)
+    const conversationHistory = messages
+      .filter(m => m.text !== '...') // Exclude loading messages
+      .slice(-10) // Last 10 messages
+      .map(m => ({
+        role: m.role,
+        text: m.text
+      }));
+    
+    // Validate and fix image format if needed
+    if (imageForBackend && typeof imageForBackend === 'string') {
+      // Ensure image is a valid base64 string
+      if (!imageForBackend.startsWith('data:image/')) {
+        console.warn('Image format warning - adding data URL prefix if needed');
+        // Try to fix if it's just base64
+        if (imageForBackend.match(/^[A-Za-z0-9+/=\s]+$/)) {
+          console.log('Detected plain base64, converting to data URL');
+          imageForBackend = `data:image/jpeg;base64,${imageForBackend.replace(/\s/g, '')}`;
+        }
+      }
+    }
     
     console.log('Sending to backend:', {
       query: finalQuery.substring(0, 50),
@@ -232,7 +260,8 @@ export default function Chatbot() {
       imageLength: imageForBackend?.length || 0,
       imagePreview: imageForBackend?.substring(0, 100) || 'none',
       ocrMode,
-      imageStartsWith: imageForBackend?.substring(0, 20) || 'none'
+      imageStartsWith: imageForBackend?.substring(0, 20) || 'none',
+      historyLength: conversationHistory.length
     });
     
     // Ensure image is a valid base64 string if provided
@@ -253,19 +282,22 @@ export default function Chatbot() {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            query: finalQuery,
-            image: imageForBackend
+            query: finalQuery || 'Please analyze this image and provide agricultural insights.',
+            image: imageForBackend,
+            conversationHistory: conversationHistory
           }),
         });
         
         if (!apiResponse.ok) {
-          throw new Error(`API request failed: ${apiResponse.status}`);
+          const errorText = await apiResponse.text();
+          console.error('API error response:', errorText);
+          throw new Error(`API request failed: ${apiResponse.status} - ${errorText.substring(0, 100)}`);
         }
         
         result = await apiResponse.json();
       } else {
         // Use server action for text-only requests
-        result = await handleUserQuery(finalQuery, imageForBackend);
+        result = await handleUserQuery(finalQuery, imageForBackend, conversationHistory);
       }
 
       if (result.success) {
@@ -307,13 +339,17 @@ export default function Chatbot() {
   };
 
   return (
-    <div className="flex h-[380px] w-full max-w-2xl flex-col rounded-xl border bg-card shadow-2xl">
-      <div className="flex items-center justify-between p-3 border-b">
-        <div className="flex items-center">
-          <Bot className="h-6 w-6 text-primary" />
-          <h3 className="text-lg font-semibold ml-2">{t('ai_chat_assistant')}</h3>
-        </div>
+    <div className="flex h-[400px] sm:h-[450px] md:h-[500px] lg:h-[550px] w-full max-w-2xl flex-col rounded-2xl border border-white/20 bg-card/95 backdrop-blur-md shadow-professional-lg">
+      <div className="flex items-center justify-between p-3 sm:p-4 border-b border-border/50 bg-gradient-to-r from-primary/5 to-accent/5">
         <div className="flex items-center gap-2">
+          <div className="p-2 rounded-lg bg-primary/10">
+            <Bot className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
+          </div>
+          <h3 className="text-base sm:text-lg font-semibold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+            {t('ai_chat_assistant')}
+          </h3>
+        </div>
+        <div className="flex items-center gap-1 sm:gap-2">
           {messages.length > 0 && (
             <Button
               variant="ghost"
@@ -387,25 +423,25 @@ export default function Chatbot() {
         </div>
       </div>
       <ScrollArea className="flex-1" ref={scrollAreaRef}>
-        <div className="p-3 space-y-6">
+        <div className="p-2 sm:p-3 space-y-4 sm:space-y-6">
           {messages.map(message => (
             <div
               key={message.id}
               className={cn(
-                'flex items-start gap-3',
+                'flex items-start gap-2 sm:gap-3',
                 message.role === 'user' ? 'justify-end' : 'justify-start'
               )}
             >
               {message.role === 'assistant' && (
-                <Avatar className="w-8 h-8 border-2 border-primary/50">
+                <Avatar className="w-7 h-7 sm:w-8 sm:h-8 border-2 border-primary/50 flex-shrink-0">
                   <AvatarFallback className="bg-primary text-primary-foreground">
-                    <Bot size={20} />
+                    <Bot size={18} className="sm:w-5 sm:h-5" />
                   </AvatarFallback>
                 </Avatar>
               )}
               <div
                 className={cn(
-                  'max-w-xs md:max-w-md rounded-lg p-3 text-sm prose prose-sm prose-p:my-0 prose-pre:my-0 prose-pre:p-0 prose-pre:bg-transparent',
+                  'max-w-[85%] sm:max-w-xs md:max-w-md rounded-lg p-2.5 sm:p-3 text-xs sm:text-sm prose prose-sm prose-p:my-0 prose-pre:my-0 prose-pre:p-0 prose-pre:bg-transparent',
                   message.role === 'user'
                     ? 'rounded-br-none bg-primary text-primary-foreground'
                     : 'rounded-bl-none bg-muted text-foreground'
@@ -414,9 +450,9 @@ export default function Chatbot() {
                 {renderMessageContent(message.text, message.image)}
               </div>
               {message.role === 'user' && (
-                <Avatar className="w-8 h-8">
+                <Avatar className="w-7 h-7 sm:w-8 sm:h-8 flex-shrink-0">
                   <AvatarFallback>
-                    <User size={20} />
+                    <User size={18} className="sm:w-5 sm:h-5" />
                   </AvatarFallback>
                 </Avatar>
               )}
@@ -424,20 +460,20 @@ export default function Chatbot() {
           ))}
         </div>
       </ScrollArea>
-      <div className="p-3 border-t">
+      <div className="p-2 sm:p-3 border-t">
         {selectedImage && (
           <div className="mb-2 relative inline-block">
             <div className="relative">
               <img 
                 src={selectedImage} 
                 alt="Selected" 
-                className="max-w-[200px] max-h-[150px] rounded-md object-cover border"
+                className="max-w-[150px] sm:max-w-[200px] max-h-[100px] sm:max-h-[150px] rounded-md object-cover border"
               />
               <Button
                 type="button"
                 variant="destructive"
                 size="icon"
-                className="absolute -top-2 -right-2 h-6 w-6 rounded-full"
+                className="absolute -top-2 -right-2 h-5 w-5 sm:h-6 sm:w-6 rounded-full"
                 onClick={removeSelectedImage}
               >
                 <X className="h-3 w-3" />
@@ -445,7 +481,7 @@ export default function Chatbot() {
             </div>
           </div>
         )}
-        <form onSubmit={handleSubmit} className="flex items-center gap-2">
+        <form onSubmit={handleSubmit} className="flex items-center gap-1.5 sm:gap-2">
           <input
             ref={fileInputRef}
             type="file"
@@ -462,8 +498,9 @@ export default function Chatbot() {
               onClick={handleCameraClick}
               disabled={isPending}
               title="Upload image or take photo"
+              className="h-9 w-9 sm:h-10 sm:w-10"
             >
-              <Camera className="h-5 w-5" />
+              <Camera className="h-4 w-4 sm:h-5 sm:w-5" />
               <span className="sr-only">Upload image</span>
             </Button>
             {selectedImage && (
@@ -474,8 +511,9 @@ export default function Chatbot() {
                 onClick={() => setUseOCR(!useOCR)}
                 disabled={isPending}
                 title={useOCR ? "Using OCR mode - Click to use vision analysis" : "Use OCR to extract text from image"}
+                className="h-9 w-9 sm:h-10 sm:w-10"
               >
-                <FileText className="h-5 w-5" />
+                <FileText className="h-4 w-4 sm:h-5 sm:w-5" />
                 <span className="sr-only">Toggle OCR</span>
               </Button>
             )}
@@ -484,15 +522,15 @@ export default function Chatbot() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder={t('ask_anything')}
-            className="flex-1 text-base"
+            className="flex-1 text-sm sm:text-base h-9 sm:h-10"
             disabled={isPending}
           />
-          <Button type="submit" size="icon" disabled={(!input.trim() && !selectedImage) || isPending}>
-            <Send className="h-5 w-5" />
+          <Button type="submit" size="icon" disabled={(!input.trim() && !selectedImage) || isPending} className="h-9 w-9 sm:h-10 sm:w-10">
+            <Send className="h-4 w-4 sm:h-5 sm:w-5" />
             <span className="sr-only">Send</span>
           </Button>
         </form>
-        <p className="text-xs text-muted-foreground mt-2 text-center">
+        <p className="text-[10px] sm:text-xs text-muted-foreground mt-1.5 sm:mt-2 text-center">
           {t('guest_limited')}
         </p>
       </div>

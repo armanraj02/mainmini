@@ -14,7 +14,7 @@ function isBase64String(s: string) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { query, image } = body;
+    const { query, image, conversationHistory } = body;
 
     console.log('API /api/chat called:', {
       hasQuery: !!query,
@@ -76,7 +76,8 @@ export async function POST(req: NextRequest) {
     try {
       const result = await generalChat({
         message: query || 'Please analyze this image and provide agricultural insights.',
-        image: normImage
+        image: normImage,
+        conversationHistory: conversationHistory || []
       });
 
       return NextResponse.json({

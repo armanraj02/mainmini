@@ -1,7 +1,6 @@
 'use client';
 
-import {useMemo, useRef, useState} from 'react';
-import {useEffect} from 'react';
+import {Suspense, useEffect, useMemo, useRef, useState} from 'react';
 import {useSearchParams} from 'next/navigation';
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from '@/components/ui/card';
 import {Button} from '@/components/ui/button';
@@ -22,6 +21,7 @@ import {
 	ResponsiveContainer,
 } from 'recharts';
 import DataChatbot from '@/components/data-chatbot';
+import DailyUpdates from '@/components/daily-updates';
 
 type ParsedDataRow = Record<string, string | number | null>;
 
@@ -41,7 +41,7 @@ function parseCSV(text: string): ParsedDataRow[] {
 	});
 }
 
-export default function DashboardPage() {
+function DashboardContent() {
 	const [rows, setRows] = useState<ParsedDataRow[]>([]);
 	const [error, setError] = useState<string | null>(null);
 	const [xKey, setXKey] = useState<string>('');
@@ -122,7 +122,17 @@ export default function DashboardPage() {
 	return (
 		<section className="container mx-auto px-4 md:px-6 py-10">
 			<div className="mb-8 text-center">
-				<h1 className="text-3xl md:text-4xl font-bold tracking-tight font-headline">Dataset Dashboard</h1>
+				<h1 className="text-3xl md:text-4xl font-bold tracking-tight font-headline">Farm Dashboard</h1>
+				<p className="text-muted-foreground mt-2">Manage daily updates, upload data, and explore analytics.</p>
+			</div>
+
+			{/* Daily Updates Section */}
+			<div className="mb-10">
+				<DailyUpdates />
+			</div>
+
+			<div className="mb-8 text-center">
+				<h2 className="text-2xl md:text-3xl font-bold tracking-tight font-headline">Dataset Dashboard</h2>
 				<p className="text-muted-foreground mt-2">Upload a CSV from Google Sheets and explore it interactively.</p>
 			</div>
 
@@ -267,4 +277,10 @@ export default function DashboardPage() {
 	);
 }
 
-
+export default function DashboardPage() {
+	return (
+		<Suspense fallback={<section className="container mx-auto px-4 md:px-6 py-10"><p>Loading dashboard…</p></section>}>
+			<DashboardContent />
+		</Suspense>
+	);
+}
